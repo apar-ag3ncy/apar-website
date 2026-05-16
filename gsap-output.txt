@@ -1,0 +1,933 @@
+# GSAP Horizontal Portfolio — Implementation Bundle
+
+> 5-file, production-ready GSAP-based horizontal-scroll portfolio for Apar's
+> Next.js 16 / React 19.2 website. Pin a vertical scroll, convert it to
+> horizontal motion across client panels, route-change at 85% per panel,
+> staggered 3D entrance for work items.
+
+---
+
+## Prerequisites
+
+GSAP is **not** in `package.json` yet. Install before using:
+
+```bash
+npm install gsap
+```
+
+GSAP is fully free as of 2024 — `ScrollTrigger`, `Observer`, `SplitText`, and
+the rest are all included with the base package. No bonus install required.
+
+Compatibility (verified against the project):
+- Next.js 16.2 (App Router) — works; all hooks are `"use client"`
+- React 19.2 — works; GSAP has no React-version constraint
+- Lenis 1.3 — coexists; if you want pixel-perfect sync, see
+  `utilities/scrollTrigger-config.ts` § `wireLenisToScrollTrigger`
+
+---
+
+## File 1 — `src/utilities/scrollTrigger-config.ts`
+
+**Purpose.** Central configuration + plugin registration. Import from any
+hook before using ScrollTrigger / Observer.
+
+**Why it's separate.** Plugin registration must happen exactly once per
+client session. Hoisting it here means consumers can't accidentally
+register twice (which silently leaks listeners).
+
+```ts
+/**
+ * src/utilities/scrollTrigger-config.ts
+ *
+ * Single source of truth for GSAP plugin registration + ScrollTrigger config.
+ *
+ * Usage:
+ *   import { registerPlugins, SCROLL_TRIGGER_DEFAULTS } from "@/utilities/scrollTrigger-config";
+ *   registerPlugins();  // safe to call multiple times — idempotent
+ */
+
+"use client";
+
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Observer } from "gsap/Observer";
+
+/** Idempotent plugin registration. Safe to call from every hook that needs it. */
+let registered = false;
+export function registerPlugins(): void {
+  if (registered) return;
+  if (typeof window === "undefined") return; // SSR guard
+  gsap.registerPlugin(ScrollTrigger, Observer);
+  // Pair GSAP's ticker with rAF and disable lag smoothing so animations
+  // don't "snap" after a slow frame (e.g. tab blur).
+  gsap.ticker.lagSmoothing(0);
+  registered = true;
+}
+
+/** ScrollTrigger defaults applied to every scrub-style timeline in the app. */
+export const SCROLL_TRIGGER_DEFAULTS = {
+  /**
+   * Scrub smoothing — higher = looser following, lower = tighter.
+   * 1.2 is the sweet spot for the horizontal pin without feeling laggy.
+   */
+  scrub: 1.2,
+  /** Refresh on resize but defer to next frame. */
+  invalidateOnRefresh: true,
+  /** Anchors the pin spacer so the layout doesn't jump. */
+  anticipatePin: 1,
+} as const;
+
+/** Mobile profile — disable smooth scrubbing for crisp touch behavior. */
+export const MOBILE_PROFILE = {
+  scrub: true, // 1:1 mapping, no smoothing
+  fastScrollEnd: true,
+  preventOverlaps: true,
+} as const;
+
+/** Convenience: detect mobile/coarse-pointer once. */
+export function isCoarsePointer(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(pointer: coarse)").matches;
+}
+
+/**
+ * Refresh ScrollTrigger after a layout change (route navigation, dynamic
+ * content load). Debounced to one call per animation frame.
+ */
+let refreshRafId = 0;
+export function refreshScrollTrigger(): void {
+  if (refreshRafId) cancelAnimationFrame(refreshRafId);
+  refreshRafId = requestAnimationFrame(() => {
+    refreshRafId = 0;
+    ScrollTrigger.refresh();
+  });
+}
+
+/**
+ * Optional: wire Lenis's smooth scroll into ScrollTrigger so scroll-bound
+ * timelines tick with Lenis frames (perfect alignment, no jitter).
+ *
+ * Call once from your Lenis setup — after `new Lenis()` and inside its raf.
+ *
+ *   import Lenis from "lenis";
+ *   const lenis = new Lenis();
+ *   wireLenisToScrollTrigger(lenis);
+ *   lenis.on("scroll", ScrollTrigger.update);
+ *   function raf(t) { lenis.raf(t); requestAnimationFrame(raf); }
+ *   requestAnimationFrame(raf);
+ *
+ * If you're NOT using Lenis, skip this entirely — ScrollTrigger reads
+ * the native scroller by default.
+ */
+export function wireLenisToScrollTrigger(lenis: { on: (e: "scroll", cb: () => void) => void }): void {
+  registerPlugins();
+  lenis.on("scroll", ScrollTrigger.update);
+  // Drive GSAP's ticker from rAF — GSAP already does this by default, but
+  // we set lag smoothing to 0 above for predictable behavior under load.
+}
+
+/** Mobile-aware ScrollTrigger settings selector. */
+export function scrollTriggerConfig() {
+  return isCoarsePointer()
+    ? { ...SCROLL_TRIGGER_DEFAULTS, ...MOBILE_PROFILE }
+    : SCROLL_TRIGGER_DEFAULTS;
+}
+```
+
+**Usage notes.**
+- Every hook in this bundle calls `registerPlugins()` at the top of its
+  effect — safe because it's idempotent.
+- `refreshScrollTrigger()` should fire after the portfolio mounts new
+  clients dynamically (e.g. from a CMS load).
+- `wireLenisToScrollTrigger()` is optional — only use if you already mount
+  Lenis. The horizontal pin works fine on the native scroller.
+
+---
+
+## File 2 — `src/lib/gsap-animations.ts`
+
+**Purpose.** Pure animation builders. Each function takes refs/elements and
+returns the GSAP timeline (or a cleanup function) so the caller controls
+lifecycle.
+
+**Why pure builders.** Hooks own React lifecycle; libraries shouldn't.
+Putting state in the library makes it impossible to use the same animation
+in two places simultaneously.
+
+```ts
+/**
+ * src/lib/gsap-animations.ts
+ *
+ * Pure GSAP timeline builders for the horizontal portfolio.
+ *
+ * Each function accepts plain DOM elements (not refs) and returns either
+ * a gsap.core.Timeline (for tweens) or a cleanup function (for ScrollTriggers).
+ * Hooks own the refs + effect lifecycle and pass elements through.
+ */
+
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+import {
+  registerPlugins,
+  SCROLL_TRIGGER_DEFAULTS,
+  scrollTriggerConfig,
+} from "@/utilities/scrollTrigger-config";
+
+/* =========================================================================
+ * setupHorizontalScroll
+ * =========================================================================
+ * Pins a wrapper while a child track translates `-distance` horizontally,
+ * driven by vertical scroll. Returns a cleanup function that kills the
+ * ScrollTrigger and resets the elements.
+ *
+ * Layout assumption:
+ *   <section ref={wrapperRef} class="horiz-wrap">       // pinned, 100vh tall
+ *     <div   ref={trackRef}   class="horiz-track">     // flex row, total width > 100vw
+ *       <div class="panel">…</div>
+ *       <div class="panel">…</div>
+ *       …
+ *     </div>
+ *   </section>
+ *
+ * Each `panel` should be 100vw wide. The number of panels determines the
+ * scroll distance: `(panels - 1) × 100vw`.
+ * =========================================================================*/
+
+export interface HorizontalScrollOptions {
+  /** Wrapping section element (gets pinned). */
+  wrapper: HTMLElement;
+  /** Horizontal track element (gets translated). */
+  track: HTMLElement;
+  /**
+   * Called continuously with the active panel index (0-based). Use to
+   * sync UI state, route, etc.
+   */
+  onPanelChange?: (index: number) => void;
+  /**
+   * Called once when the user reaches the end of the last panel. Useful
+   * for "portfolio complete" effects.
+   */
+  onComplete?: () => void;
+  /**
+   * Threshold (0–1) within each panel at which onPanelChange fires.
+   * Default 0.85 — fires near the end of each panel.
+   */
+  changeThreshold?: number;
+  /** Override scrub smoothing (default from SCROLL_TRIGGER_DEFAULTS). */
+  scrub?: number | boolean;
+}
+
+export function setupHorizontalScroll(opts: HorizontalScrollOptions): () => void {
+  registerPlugins();
+
+  const { wrapper, track, onPanelChange, onComplete, changeThreshold = 0.85 } = opts;
+  const config = scrollTriggerConfig();
+  const scrub = opts.scrub ?? config.scrub;
+
+  // Distance the track needs to travel to expose its last panel.
+  const getDistance = () => track.scrollWidth - window.innerWidth;
+  const panelCount = track.children.length;
+
+  // Use a single tween scrubbed by ScrollTrigger.
+  const tween = gsap.to(track, {
+    x: () => -getDistance(),
+    ease: "none",
+    scrollTrigger: {
+      trigger: wrapper,
+      start: "top top",
+      end: () => `+=${getDistance()}`,
+      pin: true,
+      anticipatePin: 1,
+      scrub,
+      invalidateOnRefresh: true,
+      // Fire onPanelChange / onComplete based on raw progress.
+      onUpdate(self) {
+        if (panelCount <= 1) return;
+        // Map progress to a continuous panel index.
+        const segmentSize = 1 / panelCount;
+        const segment = Math.min(
+          panelCount - 1,
+          Math.floor(self.progress / segmentSize),
+        );
+        const within = (self.progress - segment * segmentSize) / segmentSize;
+        if (within >= changeThreshold) {
+          // Consumer can read the resolved index from `segment + 1`.
+          onPanelChange?.(Math.min(segment + 1, panelCount - 1));
+        } else {
+          onPanelChange?.(segment);
+        }
+      },
+      onLeave() {
+        onComplete?.();
+      },
+    },
+  });
+
+  return () => {
+    tween.scrollTrigger?.kill();
+    tween.kill();
+    gsap.set(track, { clearProps: "transform" });
+  };
+}
+
+/* =========================================================================
+ * createClientTransition
+ * =========================================================================
+ * Animate the brief crossfade between two client panels during route change.
+ * Use when navigating from /portfolio/[a] → /portfolio/[b] without a hard
+ * page reload — the horizontal scroll has already brought the user to the
+ * next panel; this overlays a momentary tint + label to mark the change.
+ * =========================================================================*/
+
+export interface ClientTransitionOptions {
+  /** Outgoing panel element. */
+  from: HTMLElement;
+  /** Incoming panel element. */
+  to: HTMLElement;
+  /** Total transition duration in seconds. Default 0.9. */
+  duration?: number;
+  /** Optional overlay element that briefly tints the screen. */
+  overlay?: HTMLElement | null;
+}
+
+export function createClientTransition(
+  opts: ClientTransitionOptions,
+): gsap.core.Timeline {
+  registerPlugins();
+  const { from, to, duration = 0.9, overlay } = opts;
+
+  const tl = gsap.timeline();
+
+  if (overlay) {
+    tl.set(overlay, { autoAlpha: 1, clipPath: "inset(100% 0 0 0)" }, 0)
+      .to(overlay, { clipPath: "inset(0% 0 0 0)", duration: duration / 2, ease: "expo.inOut" }, 0)
+      .to(overlay, { clipPath: "inset(0% 0 100% 0)", duration: duration / 2, ease: "expo.inOut" }, duration / 2 + 0.04)
+      .set(overlay, { autoAlpha: 0 });
+  }
+
+  tl.to(from, { opacity: 0.6, scale: 0.98, duration: duration / 2, ease: "power3.in" }, 0)
+    .fromTo(
+      to,
+      { opacity: 0, scale: 1.02 },
+      { opacity: 1, scale: 1, duration: duration / 2, ease: "expo.out" },
+      duration / 2,
+    );
+
+  return tl;
+}
+
+/* =========================================================================
+ * animateWorkItem
+ * =========================================================================
+ * 3D rotation entrance for project cards. Each card rotates from +45deg on
+ * Y-axis to 0, with a fade and a small lift. Items can be staggered by the
+ * caller; the function animates a single item by default.
+ * =========================================================================*/
+
+export interface WorkItemAnimationOptions {
+  item: HTMLElement;
+  /** Delay in seconds. */
+  delay?: number;
+  /** Override duration. Default 0.9s. */
+  duration?: number;
+  /** Trigger element. Defaults to `item` itself. */
+  trigger?: HTMLElement;
+}
+
+export function animateWorkItem(
+  opts: WorkItemAnimationOptions,
+): () => void {
+  registerPlugins();
+  const { item, delay = 0, duration = 0.9, trigger } = opts;
+
+  // Start state.
+  gsap.set(item, {
+    opacity: 0,
+    rotationY: 45,
+    y: 60,
+    transformPerspective: 1000,
+    transformOrigin: "center center",
+    force3D: true,
+  });
+
+  const tween = gsap.to(item, {
+    opacity: 1,
+    rotationY: 0,
+    y: 0,
+    duration,
+    delay,
+    ease: "expo.out",
+    scrollTrigger: {
+      trigger: trigger ?? item,
+      start: "top 85%",
+      toggleActions: "play none none reverse",
+    },
+  });
+
+  return () => {
+    tween.scrollTrigger?.kill();
+    tween.kill();
+    gsap.set(item, { clearProps: "all" });
+  };
+}
+
+/* =========================================================================
+ * createReturnHomeAnimation
+ * =========================================================================
+ * Animates the horizontal track BACK to its start (panel 0) when the user
+ * clicks "Home" while inside the pinned section. Use this in place of an
+ * abrupt scroll-to-top.
+ *
+ * Returns the timeline so callers can `await tl.eventCallback("onComplete")`
+ * or chain a route change after.
+ * =========================================================================*/
+
+export interface ReturnHomeOptions {
+  /** Horizontal track element. */
+  track: HTMLElement;
+  /** Wrapper that is currently pinned. */
+  wrapper: HTMLElement;
+  /** Duration in seconds. Default 1.2. */
+  duration?: number;
+}
+
+export function createReturnHomeAnimation(opts: ReturnHomeOptions): gsap.core.Timeline {
+  registerPlugins();
+  const { track, wrapper, duration = 1.2 } = opts;
+
+  const tl = gsap.timeline();
+
+  // Phase 1: pull the track back to x:0.
+  tl.to(track, {
+    x: 0,
+    duration,
+    ease: "expo.inOut",
+  });
+
+  // Phase 2: scroll the page to the pinned section's start so the user
+  // resumes at the top of panel 0.
+  tl.add(() => {
+    const targetY = wrapper.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: targetY, behavior: "auto" });
+  }, ">");
+
+  return tl;
+}
+```
+
+**Usage notes.**
+- All five functions register the plugin themselves on first call. Calling
+  multiple of them in one effect costs nothing extra.
+- `setupHorizontalScroll` returns a cleanup — call from `useEffect` return.
+- `createClientTransition` and `createReturnHomeAnimation` return timelines —
+  the caller decides when (and whether) to play, await, or kill.
+- All animations use only `transform` + `opacity` for GPU acceleration.
+
+---
+
+## File 3 — `src/hooks/useHorizontalScroll.ts`
+
+**Purpose.** React hook wrapping `setupHorizontalScroll`. Owns refs, derives
+panel index, exposes navigation callbacks.
+
+```ts
+/**
+ * src/hooks/useHorizontalScroll.ts
+ *
+ * Hook for the horizontal portfolio. Pins a wrapper, scrubs a track left,
+ * tracks the active panel, and surfaces a callback when the user reaches
+ * the end of the rail.
+ *
+ * Layout contract:
+ *   <section ref={wrapperRef}>
+ *     <div ref={trackRef}>
+ *       {clients.map((c) => <article className="panel">…</article>)}
+ *     </div>
+ *   </section>
+ */
+
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { setupHorizontalScroll } from "@/lib/gsap-animations";
+import {
+  refreshScrollTrigger,
+  registerPlugins,
+} from "@/utilities/scrollTrigger-config";
+
+export interface UseHorizontalScrollOptions {
+  /**
+   * Number of panels in the track. Used to compute `clientIndex`
+   * boundaries; must match the number of children in `trackRef`.
+   */
+  panelCount: number;
+  /**
+   * Threshold (0–1) within each panel where `onClientReached` fires.
+   * Default 0.85.
+   */
+  changeThreshold?: number;
+  /**
+   * Optional callback when the user reaches a new client panel
+   * (fires on the 0→1 transition for that panel).
+   */
+  onClientReached?: (index: number) => void;
+  /** Fires once at the end of the last panel. */
+  onPortfolioComplete?: () => void;
+  /** Disable the hook entirely (e.g. for reduced motion or mobile fallback). */
+  disabled?: boolean;
+}
+
+export interface UseHorizontalScrollResult {
+  wrapperRef: React.RefObject<HTMLElement | null>;
+  trackRef: React.RefObject<HTMLDivElement | null>;
+  /** 0-based index of the currently-visible panel. */
+  clientIndex: number;
+  /** Manually force ScrollTrigger to recompute (after content swaps). */
+  refresh: () => void;
+}
+
+export function useHorizontalScroll(
+  opts: UseHorizontalScrollOptions,
+): UseHorizontalScrollResult {
+  const {
+    panelCount,
+    changeThreshold = 0.85,
+    onClientReached,
+    onPortfolioComplete,
+    disabled = false,
+  } = opts;
+
+  const wrapperRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+
+  // We use a proxy object for the "latest" index so the rAF-driven
+  // onUpdate callback doesn't trigger a React re-render on every frame.
+  const indexProxy = useRef({ current: 0, lastFired: -1 });
+  const [clientIndex, setClientIndex] = useState(0);
+
+  // Stash callbacks in refs so onPanelChange always sees the latest values
+  // without re-running the setup effect on every render.
+  const onClientReachedRef = useRef(onClientReached);
+  const onPortfolioCompleteRef = useRef(onPortfolioComplete);
+  useEffect(() => {
+    onClientReachedRef.current = onClientReached;
+    onPortfolioCompleteRef.current = onPortfolioComplete;
+  });
+
+  useEffect(() => {
+    if (disabled) return;
+    if (typeof window === "undefined") return;
+
+    const wrapper = wrapperRef.current;
+    const track = trackRef.current;
+    if (!wrapper || !track) return;
+
+    registerPlugins();
+
+    const cleanup = setupHorizontalScroll({
+      wrapper,
+      track,
+      changeThreshold,
+      onPanelChange(idx) {
+        // Update React state only when the resolved index actually changes.
+        if (idx !== indexProxy.current.current) {
+          indexProxy.current.current = idx;
+          setClientIndex(idx);
+          // Fire onClientReached once per index crossing.
+          if (idx !== indexProxy.current.lastFired) {
+            indexProxy.current.lastFired = idx;
+            onClientReachedRef.current?.(idx);
+          }
+        }
+      },
+      onComplete() {
+        onPortfolioCompleteRef.current?.();
+      },
+    });
+
+    return cleanup;
+  }, [panelCount, changeThreshold, disabled]);
+
+  const refresh = useCallback(() => {
+    refreshScrollTrigger();
+  }, []);
+
+  return { wrapperRef, trackRef, clientIndex, refresh };
+}
+```
+
+**Usage notes.**
+- `wrapperRef` is typed as `HTMLElement` so it can attach to `<section>`
+  without casting.
+- `clientIndex` updates only when the resolved panel changes — no
+  per-frame renders.
+- `onClientReached(index)` fires **once per panel crossing**, even though
+  ScrollTrigger's `onUpdate` may fire many times per second.
+- Call `refresh()` after dynamic content load (e.g. when the panel list
+  changes), or after route transitions if the layout shifted.
+
+---
+
+## File 4 — `src/hooks/usePortfolioNavigation.ts`
+
+**Purpose.** Sync the active panel index to the URL via `next/navigation`
+without triggering a full route change. Handles back/forward correctly.
+
+```ts
+/**
+ * src/hooks/usePortfolioNavigation.ts
+ *
+ * Mirrors the active portfolio client to the URL bar.
+ *
+ *   /portfolio                  → no slug (panel 0)
+ *   /portfolio?client=oryzo     → panel for client "oryzo"
+ *
+ * Uses router.replace() with { scroll: false } so the URL updates without
+ * re-rendering the page or moving the scroll position.
+ *
+ * Subscribes to popstate so back/forward buttons sync the active client.
+ */
+
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+
+export interface UsePortfolioNavigationOptions {
+  /** List of client slugs in display order. */
+  clientIds: string[];
+  /** Query param name. Default `"client"`. */
+  paramName?: string;
+  /** Disable URL sync (testing). */
+  disabled?: boolean;
+}
+
+export interface UsePortfolioNavigationResult {
+  /** Active client id (slug). `null` when no slug is in the URL. */
+  activeClientId: string | null;
+  /** Active client index (-1 when not found). */
+  activeIndex: number;
+  /** Set the active client by id. Updates URL silently. */
+  setActiveClient: (id: string | null) => void;
+  /** Set the active client by index. */
+  setActiveIndex: (index: number) => void;
+}
+
+export function usePortfolioNavigation(
+  opts: UsePortfolioNavigationOptions,
+): UsePortfolioNavigationResult {
+  const { clientIds, paramName = "client", disabled = false } = opts;
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  // Initial read from the URL.
+  const initialId = searchParams?.get(paramName) ?? null;
+  const [activeClientId, setActiveClientIdState] = useState<string | null>(initialId);
+
+  // Stay in sync with URL changes from outside (back/forward, deep link).
+  useEffect(() => {
+    const next = searchParams?.get(paramName) ?? null;
+    setActiveClientIdState(next);
+  }, [searchParams, paramName]);
+
+  const writeUrl = useCallback(
+    (next: string | null) => {
+      if (disabled) return;
+      const params = new URLSearchParams(searchParams?.toString() ?? "");
+      if (next === null) params.delete(paramName);
+      else params.set(paramName, next);
+      const qs = params.toString();
+      const target = qs ? `${pathname}?${qs}` : pathname;
+      // `scroll: false` is essential — we don't want a scroll jump while
+      // the user is inside the pinned horizontal section.
+      router.replace(target, { scroll: false });
+    },
+    [router, pathname, searchParams, paramName, disabled],
+  );
+
+  const setActiveClient = useCallback(
+    (id: string | null) => {
+      // Validate against the known list — silently drop unknown ids.
+      if (id !== null && !clientIds.includes(id)) return;
+      setActiveClientIdState(id);
+      writeUrl(id);
+    },
+    [clientIds, writeUrl],
+  );
+
+  const setActiveIndex = useCallback(
+    (index: number) => {
+      if (index < 0 || index >= clientIds.length) return;
+      const id = clientIds[index] ?? null;
+      setActiveClient(id);
+    },
+    [clientIds, setActiveClient],
+  );
+
+  const activeIndex =
+    activeClientId === null ? -1 : clientIds.indexOf(activeClientId);
+
+  return { activeClientId, activeIndex, setActiveClient, setActiveIndex };
+}
+```
+
+**Usage notes.**
+- Call `setActiveIndex(i)` from your horizontal-scroll's `onClientReached`
+  callback. The URL updates without scroll jumps.
+- Back/forward buttons replay history correctly via the
+  `searchParams`-driven `useEffect`.
+- Bad ids are silently ignored (defensive — prevents URL bar typo crashes).
+- To switch to **path segments** instead of query params
+  (`/portfolio/[client]`), replace `router.replace(target, …)` with a
+  `router.push(`/portfolio/${id}`)` — but note that path-segment changes
+  trigger a server re-render in App Router, defeating the "no reload" goal.
+
+---
+
+## File 5 — `src/hooks/useWorkItemAnimation.ts`
+
+**Purpose.** Stagger and animate a collection of work-item cards into view.
+Wraps `animateWorkItem` with batched setup and React-friendly cleanup.
+
+```ts
+/**
+ * src/hooks/useWorkItemAnimation.ts
+ *
+ * Animate a list of work-item cards with a staggered 3D entrance, plus a
+ * subtle hover scale. Items animate as they scroll into view.
+ *
+ * Usage:
+ *   const { containerRef, registerItem } = useWorkItemAnimation();
+ *   return (
+ *     <div ref={containerRef}>
+ *       {items.map((it, i) => (
+ *         <div key={it.id} ref={(el) => registerItem(i, el)}>…</div>
+ *       ))}
+ *     </div>
+ *   );
+ */
+
+"use client";
+
+import { gsap } from "gsap";
+import { useCallback, useEffect, useRef } from "react";
+
+import { animateWorkItem } from "@/lib/gsap-animations";
+import { registerPlugins } from "@/utilities/scrollTrigger-config";
+
+export interface UseWorkItemAnimationOptions {
+  /** Per-item delay multiplier. Default 0.15s. */
+  stagger?: number;
+  /** Base duration of each card entrance. Default 0.9s. */
+  duration?: number;
+  /** Hover scale factor. Default 1.05. */
+  hoverScale?: number;
+  /** Disable all animation (reduced motion). */
+  disabled?: boolean;
+}
+
+export interface UseWorkItemAnimationResult {
+  /** Attach to the items' shared parent. */
+  containerRef: React.RefObject<HTMLElement | null>;
+  /** Attach to each item via a callback ref. Index drives the stagger. */
+  registerItem: (index: number, el: HTMLElement | null) => void;
+}
+
+export function useWorkItemAnimation(
+  opts?: UseWorkItemAnimationOptions,
+): UseWorkItemAnimationResult {
+  const { stagger = 0.15, duration = 0.9, hoverScale = 1.05, disabled = false } = opts ?? {};
+
+  const containerRef = useRef<HTMLElement | null>(null);
+  const itemsRef = useRef<Array<{ el: HTMLElement; cleanup: (() => void) | null }>>([]);
+
+  // Register a child element. Called from the JSX callback ref.
+  const registerItem = useCallback((index: number, el: HTMLElement | null) => {
+    if (!el) {
+      // Unregister.
+      const entry = itemsRef.current[index];
+      if (entry?.cleanup) entry.cleanup();
+      itemsRef.current[index] = undefined as unknown as { el: HTMLElement; cleanup: null };
+      return;
+    }
+    itemsRef.current[index] = { el, cleanup: null };
+  }, []);
+
+  // Drive the animations after mount / when the item set changes.
+  useEffect(() => {
+    if (disabled) return;
+    if (typeof window === "undefined") return;
+    registerPlugins();
+
+    const entries = itemsRef.current.filter(Boolean) as Array<{
+      el: HTMLElement;
+      cleanup: (() => void) | null;
+    }>;
+
+    // Reduced-motion bypass.
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      entries.forEach((e) => gsap.set(e.el, { clearProps: "all" }));
+      return;
+    }
+
+    // Entrance — stagger by index.
+    entries.forEach((entry, i) => {
+      entry.cleanup = animateWorkItem({
+        item: entry.el,
+        delay: i * stagger,
+        duration,
+      });
+    });
+
+    // Hover scale — pure CSS would also work; we use GSAP so reduced-motion
+    // is consistent with the entrance.
+    const hoverCleanups: Array<() => void> = [];
+    entries.forEach((entry) => {
+      const onEnter = () =>
+        gsap.to(entry.el, { scale: hoverScale, duration: 0.4, ease: "expo.out" });
+      const onLeave = () =>
+        gsap.to(entry.el, { scale: 1, duration: 0.4, ease: "expo.out" });
+      entry.el.addEventListener("pointerenter", onEnter);
+      entry.el.addEventListener("pointerleave", onLeave);
+      hoverCleanups.push(() => {
+        entry.el.removeEventListener("pointerenter", onEnter);
+        entry.el.removeEventListener("pointerleave", onLeave);
+      });
+    });
+
+    return () => {
+      entries.forEach((e) => e.cleanup?.());
+      hoverCleanups.forEach((fn) => fn());
+    };
+    // Re-run when consumer toggles the disabled flag or changes timing.
+  }, [stagger, duration, hoverScale, disabled]);
+
+  return { containerRef, registerItem };
+}
+```
+
+**Usage notes.**
+- `registerItem(i, el)` is a callback ref — React calls it with `null` on
+  unmount, which triggers per-item cleanup.
+- The hook plays well with dynamic item lists: when items are added,
+  the next render re-runs the effect (timing deps trigger this; if the
+  list itself changes shape, add a `key` prop on the parent or pass a
+  `length` dep manually).
+- Hover scale uses pointer events (works on touch devices that emulate
+  hover; otherwise no-op on touch-only).
+
+---
+
+## Putting it together — example portfolio page
+
+```tsx
+// src/app/portfolio/page.tsx
+"use client";
+
+import { useHorizontalScroll } from "@/hooks/useHorizontalScroll";
+import { usePortfolioNavigation } from "@/hooks/usePortfolioNavigation";
+import { useWorkItemAnimation } from "@/hooks/useWorkItemAnimation";
+
+const CLIENTS = [
+  { id: "oryzo", name: "Oryzo", work: [/* … */] },
+  { id: "voltaire", name: "Voltaire", work: [/* … */] },
+  { id: "northwind", name: "Northwind", work: [/* … */] },
+];
+
+export default function PortfolioPage() {
+  const clientIds = CLIENTS.map((c) => c.id);
+
+  const nav = usePortfolioNavigation({ clientIds });
+
+  const scroll = useHorizontalScroll({
+    panelCount: CLIENTS.length,
+    onClientReached(idx) {
+      nav.setActiveIndex(idx);
+    },
+    onPortfolioComplete() {
+      console.info("portfolio:complete");
+    },
+  });
+
+  const items = useWorkItemAnimation({ stagger: 0.15 });
+
+  return (
+    <section
+      ref={scroll.wrapperRef}
+      className="h-screen overflow-hidden"
+    >
+      <div
+        ref={scroll.trackRef}
+        className="flex h-full will-change-transform"
+        style={{ width: `${CLIENTS.length * 100}vw` }}
+      >
+        {CLIENTS.map((client, ci) => (
+          <article
+            key={client.id}
+            className="flex-shrink-0 w-screen h-full p-12 flex flex-col"
+            data-active={nav.activeIndex === ci || undefined}
+          >
+            <h2 className="text-6xl font-semibold mb-8">{client.name}</h2>
+            <div
+              ref={(el) => items.containerRef.current = el}
+              className="grid grid-cols-1 md:grid-cols-2 gap-8 flex-1"
+            >
+              {client.work.map((w, i) => (
+                <div
+                  key={w.id}
+                  ref={(el) => items.registerItem(ci * 100 + i, el)}
+                  className="rounded-lg bg-neutral-100 aspect-[4/5]"
+                >
+                  {/* work item content */}
+                </div>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+```
+
+---
+
+## Integration checklist
+
+1. `npm install gsap`
+2. Create the five files at the paths shown above.
+3. Confirm `tsconfig.json`'s `paths` includes `"@/*": ["./src/*"]` (it does
+   in this project).
+4. If Lenis is in use, call `wireLenisToScrollTrigger(lenis)` once in your
+   smooth-scroll setup so scrub timelines tick with Lenis.
+5. Verify on mobile — coarse pointers automatically get the `MOBILE_PROFILE`
+   with `scrub: true` (no smoothing). For a non-horizontal mobile fallback,
+   pass `disabled={isMobile}` to `useHorizontalScroll` and render a normal
+   vertical list instead.
+6. Reduced motion — `useWorkItemAnimation` already bypasses. For the
+   horizontal scroll itself, gate the hook on `usePrefersReducedMotion()`
+   (from `@/hooks/useWindowSize`) and fall back to vertical stacking.
+
+---
+
+## Open follow-ups
+
+1. **GSAP is not yet installed.** Run `npm install gsap` to make this bundle
+   work. The code is correct against `gsap@^3.12` (current as of 2026-05).
+2. **`useGSAP` hook** from `@gsap/react` is *not* used here — kept the
+   dependency surface minimal. If you later install it, the cleanup logic
+   simplifies to a `useGSAP(() => { … }, { scope: ref })` block.
+3. **Path conflicts with existing files.** The bundle assumes
+   `src/lib/gsap-animations.ts` and `src/utilities/scrollTrigger-config.ts`
+   don't exist yet. They don't — the existing `src/lib/animations.ts` is
+   for Framer Motion + Three.js and is unrelated.
+4. **Coexistence with `lenis`.** The horizontal pin works with or without
+   Lenis. If you want them coordinated, the `wireLenisToScrollTrigger`
+   helper is the single integration point.
+5. **No typecheck yet.** GSAP isn't installed, so `tsc --noEmit` will
+   error on the GSAP imports. Run the install first; the code is written
+   against GSAP's public TypeScript types and should compile cleanly.

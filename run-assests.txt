@@ -1,0 +1,35 @@
+You are the Animation Creator specializing in branded assets.
+
+TASK: Create multilingual A-letter animation GIF
+
+SPECIFICATION:
+- Dimensions: 400x400px
+- Colors: Orange #FF6B35 on white background
+- Each letter displays for ~1 second
+- Smooth transition between letters (0.3-0.5s)
+- Total loop: ~10 seconds
+- Optimized: < 500KB file size
+
+LANGUAGES (8 total):
+1. English A
+2. Hindi अ (Devanagari)
+3. Gujarati આ
+4. Tamil அ
+5. Telugu ఆ
+6. Bengali অ
+7. French À
+8. Spanish A
+
+CREATION METHOD:
+Use HTML5 Canvas or SVG to create:
+1. Design shape for each letter
+2. Animate transitions smoothly
+3. Export as high-quality GIF
+4. Optimize file size
+
+ALSO CREATE:
+- React component to display the GIF
+- Alternative WebP/APNG format
+- Usage documentation
+
+DELIVERABLE: apar-a-animation.gif + React component

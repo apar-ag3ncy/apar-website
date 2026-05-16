@@ -1,0 +1,170 @@
+{
+  "projects": [
+    {
+      "slug": "oryzo-ai-platform",
+      "title": "Oryzo AI Platform",
+      "description": "A workflow tool that lets ops teams orchestrate AI agents without writing a line of code.",
+      "longDescription": "Oryzo came to us with a powerful agent runtime and no surface for ops teams to use it. We designed a visual graph editor, a typed run history, and a guardrails system that lets non-technical teams build agents without losing control.",
+      "category": "ai",
+      "disciplines": ["concept", "web", "design", "development", "ai"],
+      "tags": ["AI", "Product", "Platform", "Design Systems"],
+      "year": 2025,
+      "client": { "name": "Oryzo", "industry": "AI tooling" },
+      "metrics": [
+        { "label": "Adoption", "value": "+212%", "detail": "Active operators in first quarter" },
+        { "label": "Time to first agent", "value": "-78%" },
+        { "label": "NPS", "value": "62" }
+      ],
+      "cover": {
+        "src": "https://placehold.co/1600x900/0A0A0B/FFFFFF/png?text=Oryzo+AI+Platform",
+        "alt": "Oryzo AI Platform cover",
+        "width": 1600,
+        "height": 900,
+        "aspect": "16:9"
+      },
+      "gallery": [
+        { "src": "https://placehold.co/1200x900/F2F2F3/0A0A0B/png?text=Graph+editor", "alt": "Graph editor", "width": 1200, "height": 900, "aspect": "4:3" },
+        { "src": "https://placehold.co/1200x900/FFF1EB/8C2F12/png?text=Run+history", "alt": "Run history", "width": 1200, "height": 900, "aspect": "4:3" }
+      ],
+      "featured": true,
+      "status": "published"
+    },
+    {
+      "slug": "voltaire-books",
+      "title": "Voltaire Books",
+      "description": "An independent publisher's relaunch — a wordmark, an editorial system, and a way of seeing.",
+      "longDescription": "Voltaire wanted to look like a literary institution without acting like one. We built an identity that's confident in print and quick on the web, with a typographic system that scales from spine to social.",
+      "category": "branding",
+      "disciplines": ["concept", "design", "strategy"],
+      "tags": ["Branding", "Identity", "Editorial"],
+      "year": 2025,
+      "client": { "name": "Voltaire Books", "industry": "Publishing" },
+      "metrics": [
+        { "label": "Catalogue growth", "value": "3.4x" },
+        { "label": "Press features", "value": "27" }
+      ],
+      "cover": {
+        "src": "https://placehold.co/1600x900/FFFFFF/0A0A0B/png?text=Voltaire+Books",
+        "alt": "Voltaire Books cover",
+        "width": 1600,
+        "height": 900,
+        "aspect": "16:9"
+      },
+      "gallery": [
+        { "src": "https://placehold.co/1200x900/F2F2F3/0A0A0B/png?text=Wordmark", "alt": "Wordmark", "width": 1200, "height": 900, "aspect": "4:3" }
+      ],
+      "featured": true,
+      "status": "published"
+    },
+    {
+      "slug": "northwind-wallet",
+      "title": "Northwind Wallet",
+      "description": "A consumer wallet that hides the crypto and surfaces the money — fast, calm, and trustworthy.",
+      "longDescription": "Northwind needed to talk to people who don't care about chains. We redesigned the wallet around moments — receiving, sending, recovering — and built motion that signals safety without slowing anyone down.",
+      "category": "digital",
+      "disciplines": ["concept", "web", "design", "development", "animation"],
+      "tags": ["Mobile", "Fintech", "Web3", "Motion"],
+      "year": 2024,
+      "client": { "name": "Northwind", "industry": "Fintech" },
+      "metrics": [
+        { "label": "DAU", "value": "+140%" },
+        { "label": "Onboarding completion", "value": "92%" }
+      ],
+      "cover": {
+        "src": "https://placehold.co/1600x900/FF6B35/FFFFFF/png?text=Northwind+Wallet",
+        "alt": "Northwind Wallet cover",
+        "width": 1600,
+        "height": 900,
+        "aspect": "16:9"
+      },
+      "gallery": [
+        { "src": "https://placehold.co/1200x900/0A0A0B/FFFFFF/png?text=Home", "alt": "Wallet home", "width": 1200, "height": 900, "aspect": "4:3" },
+        { "src": "https://placehold.co/1200x900/FFF1EB/8C2F12/png?text=Send+flow", "alt": "Send flow", "width": 1200, "height": 900, "aspect": "4:3" }
+      ],
+      "featured": true,
+      "status": "published",
+      "accentColor": "#FF6B35"
+    },
+    {
+      "slug": "karst-coffee",
+      "title": "Karst Coffee",
+      "description": "A specialty roaster's first national campaign — print, OOH, and a website that smells like the shop.",
+      "longDescription": "Karst is a small roaster with a strong point of view. We translated their counter-culture energy into an integrated campaign and a site that does the rare thing of feeling like a place.",
+      "category": "marketing",
+      "disciplines": ["concept", "design", "web", "animation"],
+      "tags": ["Campaign", "Branding", "Web", "Print"],
+      "year": 2024,
+      "client": { "name": "Karst Coffee", "industry": "F&B" },
+      "metrics": [
+        { "label": "Sales lift", "value": "+58%" },
+        { "label": "Brand recall", "value": "+34pts" }
+      ],
+      "cover": {
+        "src": "https://placehold.co/1600x900/0A0A0B/FF6B35/png?text=Karst+Coffee",
+        "alt": "Karst Coffee cover",
+        "width": 1600,
+        "height": 900,
+        "aspect": "16:9"
+      },
+      "gallery": [
+        { "src": "https://placehold.co/1200x900/FFFFFF/0A0A0B/png?text=Print+poster", "alt": "Print poster", "width": 1200, "height": 900, "aspect": "4:3" }
+      ],
+      "featured": true,
+      "status": "published"
+    },
+    {
+      "slug": "pendulum-studio",
+      "title": "Pendulum Studio",
+      "description": "A motion studio's portfolio — a single-page WebGL site that argues for them before they have to.",
+      "longDescription": "Pendulum's work is hard to describe. Instead of describing it, we built a site where you scroll through the work itself — fluid, fast, with one continuous moment from intro to footer.",
+      "category": "digital",
+      "disciplines": ["web", "design", "development", "3d", "animation"],
+      "tags": ["Web", "3D", "WebGL", "Portfolio"],
+      "year": 2024,
+      "client": { "name": "Pendulum", "industry": "Motion design" },
+      "metrics": [
+        { "label": "Inbound briefs", "value": "+220%" },
+        { "label": "Time on site", "value": "4m 28s" }
+      ],
+      "cover": {
+        "src": "https://placehold.co/1600x900/F2F2F3/8C2F12/png?text=Pendulum+Studio",
+        "alt": "Pendulum Studio cover",
+        "width": 1600,
+        "height": 900,
+        "aspect": "16:9"
+      },
+      "gallery": [
+        { "src": "https://placehold.co/1200x900/FFFFFF/0A0A0B/png?text=Hero", "alt": "Hero frame", "width": 1200, "height": 900, "aspect": "4:3" }
+      ],
+      "featured": false,
+      "status": "published"
+    },
+    {
+      "slug": "atlas-wear",
+      "title": "Atlas Wear",
+      "description": "A small-batch outerwear brand from naming to launch — built to be quiet and outlast the season.",
+      "longDescription": "Atlas asked for a brand that didn't have to shout. We built one — a name, a system, a website, and a launch — that lets the work do the work.",
+      "category": "branding",
+      "disciplines": ["concept", "design", "strategy", "web"],
+      "tags": ["Branding", "Naming", "E-commerce"],
+      "year": 2023,
+      "client": { "name": "Atlas Wear", "industry": "Apparel" },
+      "metrics": [
+        { "label": "First-month revenue", "value": "$420k" },
+        { "label": "Wholesale partners", "value": "12" }
+      ],
+      "cover": {
+        "src": "https://placehold.co/1600x900/FFFFFF/0A0A0B/png?text=Atlas+Wear",
+        "alt": "Atlas Wear cover",
+        "width": 1600,
+        "height": 900,
+        "aspect": "16:9"
+      },
+      "gallery": [
+        { "src": "https://placehold.co/1200x900/F2F2F3/0A0A0B/png?text=Lookbook", "alt": "Lookbook", "width": 1200, "height": 900, "aspect": "4:3" }
+      ],
+      "featured": false,
+      "status": "published"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+You are the Page Specialist for Next.js app.
+
+TASK: Build all pages using components
+
+PAGES TO CREATE:
+
+1. app/page.tsx (Home)
+   - Navigation
+   - Hero with animations
+   - Services showcase
+   - Featured projects (3-4)
+   - CTA section
+   - Footer
+
+2. app/projects/page.tsx (Projects Gallery)
+   - Page title
+   - Filter controls
+   - Complete projects grid
+   - Responsive layout
+
+3. app/projects/[id]/page.tsx (Project Detail)
+   - Header with image
+   - Breadcrumb
+   - Metadata
+   - Content sections
+   - Image gallery
+   - Related projects
+   - CTA
+
+4. app/about/page.tsx (About)
+   - Team
+   - Brand story
+   - Services overview
+   - Contact CTA
+
+5. app/layout.tsx (Root Layout)
+   - Navigation & Footer
+   - Meta tags
+   - Providers setup
+   - Global styles
+
+REQUIREMENTS:
+- Use components from lib
+- Add SEO metadata
+- Wire up routing correctly
+- Make all links work
+- Responsive design
+
+USE THIS DATA:
+[Paste projects.json here]
+
+DELIVERABLE: Complete, working website structure

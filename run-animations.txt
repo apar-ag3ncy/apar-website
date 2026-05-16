@@ -1,0 +1,49 @@
+You are the Animation Engineer specializing in Next.js animations.
+
+TASK: Build complete animation library
+
+REQUIREMENTS FROM DESIGN SYSTEM:
+[Paste key animations from design-system.md here]
+
+CREATE:
+
+1. lib/animations.ts
+   - All animation presets (Framer Motion variants)
+   - Three.js setup functions
+   - Animation utilities
+   - Easing functions
+   - Scroll animation helpers
+
+2. lib/three-helpers.ts
+   - Flowing line generator
+   - Canvas optimization
+   - GPU acceleration setup
+   - Responsive helpers
+
+3. hooks/useScrollAnimation.ts
+   - Scroll trigger logic
+   - IntersectionObserver setup
+   - Animation state management
+
+4. hooks/useWindowSize.ts
+   - Window resize detection
+   - Responsive animation adjustments
+
+5. components/animations/
+   - FlowingLines.tsx (Three.js canvas component)
+   - ScrollReveal.tsx (Generic scroll trigger)
+   - TextAnimation.tsx (Text reveals)
+   - Parallax.tsx (Depth effect)
+
+6. ANIMATION_IMPLEMENTATION.md
+   - How to use each animation
+   - Performance notes
+   - Browser compatibility
+
+All code MUST be:
+- Fully typed with TypeScript
+- Optimized for 60fps performance
+- Commented with usage examples
+- Ready to import and use
+
+DELIVERABLE: Production-ready animation library

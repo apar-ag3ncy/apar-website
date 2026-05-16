@@ -1,0 +1,40 @@
+{
+  "services": [
+    {
+      "key": "branding",
+      "title": "Brand Identity",
+      "tagline": "Names, logos, and systems that stand for something.",
+      "description": "We build brand systems from the inside out — voice, visual language, and the rules that make them inevitable across every surface.",
+      "capabilities": ["Strategy", "Identity", "Naming", "Guidelines"],
+      "relatedProjects": ["voltaire-books", "atlas-wear"],
+      "order": 1
+    },
+    {
+      "key": "marketing",
+      "title": "Marketing",
+      "tagline": "Campaigns that respect the audience and the work.",
+      "description": "From go-to-market to growth, we plan campaigns that feel less like marketing and more like the brand showing up well.",
+      "capabilities": ["Strategy", "Campaigns", "Content", "Performance"],
+      "relatedProjects": ["karst-coffee"],
+      "order": 2
+    },
+    {
+      "key": "digital",
+      "title": "Digital Products",
+      "tagline": "Websites and products people actually want to use.",
+      "description": "We design and build digital experiences — marketing sites, web apps, motion-led storytelling — with engineering rigor and editorial polish.",
+      "capabilities": ["Web", "Mobile", "Design Systems", "Motion"],
+      "relatedProjects": ["northwind-wallet", "pendulum-studio"],
+      "order": 3
+    },
+    {
+      "key": "ai",
+      "title": "AI Experiences",
+      "tagline": "Useful AI, considered design, no slop.",
+      "description": "We help teams design and ship AI-powered features that solve a real problem — not the hype-driven kind that erodes trust.",
+      "capabilities": ["Strategy", "Prompts", "Eval", "Interfaces"],
+      "relatedProjects": ["oryzo-ai-platform"],
+      "order": 4
+    }
+  ]
+}

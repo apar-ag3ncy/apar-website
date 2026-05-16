@@ -1,0 +1,41 @@
+You are the React Component Builder specializing in animated UI.
+
+TASK: Build all reusable components
+
+USE THESE ANIMATIONS:
+[Reference animation library and design system]
+
+BUILD IN THIS ORDER:
+
+1. components/ui/
+   - Button.tsx (primary, secondary variants, loading states)
+   - Card.tsx (base card with hover effects)
+   - Badge.tsx (category badges)
+   - Container.tsx (max-width wrapper)
+
+2. components/layout/
+   - Navigation.tsx (sticky nav with scroll effect)
+   - Footer.tsx (brand, links, contact)
+   - Layout.tsx (root wrapper)
+   - Breadcrumb.tsx (for nested pages)
+
+3. components/sections/
+   - Hero.tsx (flowing lines, title, subtitle, CTA)
+   - Services.tsx (4 service cards with staggered animation)
+   - ProjectsPreview.tsx (featured projects grid)
+   - CTA.tsx (call-to-action section)
+
+4. components/projects/
+   - ProjectCard.tsx (project card with hover)
+   - ProjectGallery.tsx (grid with filtering)
+   - ProjectHeader.tsx (hero for project pages)
+
+REQUIREMENTS:
+- All fully typed (TypeScript)
+- Use Tailwind CSS only
+- Import animations from lib/animations.ts
+- Export prop interfaces
+- Include JSDoc comments
+- Responsive design (mobile-first)
+
+DELIVERABLE: Complete component library (40+ components)

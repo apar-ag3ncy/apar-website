@@ -1,0 +1,97 @@
+{
+  "clients": [
+    {
+      "id": "oryzo",
+      "name": "Oryzo",
+      "description": "An AI tooling company building agent orchestration for ops teams.",
+      "industry": "AI tooling",
+      "year": 2025,
+      "accentColor": "#FF6B35",
+      "work": [
+        {
+          "id": "oryzo-platform",
+          "title": "Agent Platform",
+          "category": "Product Design",
+          "description": "A visual graph editor + typed run history for non-technical operators.",
+          "image": "https://placehold.co/768x768/0A0A0B/FF6B35/png?text=Oryzo+Platform"
+        },
+        {
+          "id": "oryzo-brand",
+          "title": "Brand System",
+          "category": "Identity",
+          "description": "A mark and a system that reads serious without being severe.",
+          "image": "https://placehold.co/768x768/FF6B35/FFFFFF/png?text=Brand+System"
+        },
+        {
+          "id": "oryzo-marketing",
+          "title": "Marketing Site",
+          "category": "Web",
+          "description": "Product-first marketing site with live agent demos in the hero.",
+          "image": "https://placehold.co/768x768/F2F2F3/0A0A0B/png?text=Marketing+Site"
+        }
+      ]
+    },
+    {
+      "id": "voltaire",
+      "name": "Voltaire Books",
+      "description": "An independent publisher returning to print with a confident new voice.",
+      "industry": "Publishing",
+      "year": 2025,
+      "accentColor": "#8C2F12",
+      "work": [
+        {
+          "id": "voltaire-wordmark",
+          "title": "Wordmark",
+          "category": "Identity",
+          "description": "A single-stroke wordmark designed to hold up at spine size.",
+          "image": "https://placehold.co/768x768/FFFFFF/0A0A0B/png?text=Wordmark"
+        },
+        {
+          "id": "voltaire-system",
+          "title": "Editorial System",
+          "category": "Design System",
+          "description": "Typographic system spanning hardcover, paperback, and web.",
+          "image": "https://placehold.co/768x768/FFF1EB/8C2F12/png?text=Editorial+System"
+        },
+        {
+          "id": "voltaire-site",
+          "title": "Online Store",
+          "category": "Web",
+          "description": "Slow, considered, and unmistakably bookish.",
+          "image": "https://placehold.co/768x768/0A0A0B/FFFFFF/png?text=Online+Store"
+        }
+      ]
+    },
+    {
+      "id": "northwind",
+      "name": "Northwind",
+      "description": "A consumer wallet that hides the crypto and surfaces the money.",
+      "industry": "Fintech",
+      "year": 2024,
+      "accentColor": "#FF6B35",
+      "work": [
+        {
+          "id": "northwind-app",
+          "title": "Mobile App",
+          "category": "Product Design",
+          "description": "A wallet redesigned around moments, not screens.",
+          "image": "https://placehold.co/768x768/FF6B35/FFFFFF/png?text=Mobile+App"
+        },
+        {
+          "id": "northwind-motion",
+          "title": "Motion Language",
+          "category": "Motion",
+          "description": "A small library of motion primitives that signal safety.",
+          "image": "https://placehold.co/768x768/0A0A0B/FF6B35/png?text=Motion"
+        },
+        {
+          "id": "northwind-marketing",
+          "title": "Marketing Site",
+          "category": "Web",
+          "description": "Calm, fast, and free of the usual fintech bombast.",
+          "image": "https://placehold.co/768x768/F2F2F3/0A0A0B/png?text=Marketing"
+        }
+      ]
+    }
+  ]
+}
