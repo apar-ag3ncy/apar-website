@@ -1,16 +1,16 @@
 /**
  * app/contact/page.tsx — Contact (`/contact`)
  *
- * Minimal contact page. No form (yet) — primary action is a mailto:.
- * When a real contact form lands, replace the CTA block.
+ * Contact page with form + studio info sidebar.
  */
 
 import type { Metadata } from "next";
 
 import { Container } from "@/components/ui/Container";
-import { Button } from "@/components/ui/Button";
 import { ScrollReveal } from "@/components/animations/ScrollReveal";
 import { TextAnimation } from "@/components/animations/TextAnimation";
+import ContactForm from "@/components/ContactForm";
+import SocialLinks from "@/components/SocialLinks";
 
 import { buildPageMetadata, SITE } from "@/lib/seo";
 
@@ -24,47 +24,51 @@ export const dynamic = "force-static";
 
 const EMAIL = "hello@apar.studio";
 
+const SOCIALS = [
+  { platform: "LinkedIn", url: "https://linkedin.com" },
+  { platform: "Twitter", url: "https://twitter.com" },
+  { platform: "Instagram", url: "https://instagram.com" },
+  { platform: "Dribbble", url: "https://dribbble.com" },
+];
+
 export default function ContactPage() {
   return (
-    <section className="bg-white text-[#0A0A0B] pt-24 md:pt-40 pb-24 md:pb-40 min-h-[80vh] flex items-center">
+    <section className="bg-white text-[#0A0A0B] pt-24 md:pt-40 pb-24 md:pb-40">
       <Container size="7xl">
-        <div className="md:grid md:grid-cols-12 md:gap-16">
+        <div className="mb-16">
+          <ScrollReveal variant="fade" fromY={16}>
+            <p className="text-xs uppercase tracking-[0.1em] text-neutral-500">
+              Contact
+            </p>
+          </ScrollReveal>
+
+          <TextAnimation
+            as="h1"
+            text={"Get in touch.\nLet's talk."}
+            granularity="line"
+            duration="hero"
+            accentWords={["talk"]}
+            className="mt-6 font-semibold tracking-[-0.025em] leading-[0.98] text-[clamp(2.75rem,8vw,6rem)]"
+          />
+
+          <ScrollReveal variant="fade" fromY={24}>
+            <p className="mt-8 max-w-[52ch] text-lg md:text-xl leading-relaxed text-[#2A2A2D]">
+              We read every inbound and answer personally. Tell us what
+              you&rsquo;re working on — even if it&rsquo;s still half-formed.
+            </p>
+          </ScrollReveal>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-16">
+          {/* Form */}
           <div className="md:col-span-7">
-            <ScrollReveal variant="fade" fromY={16}>
-              <p className="text-xs uppercase tracking-[0.1em] text-neutral-500">
-                Contact
-              </p>
-            </ScrollReveal>
-
-            <TextAnimation
-              as="h1"
-              text={"Send a brief,\nan idea,\nor a question."}
-              granularity="line"
-              duration="hero"
-              accentWords={["idea"]}
-              className="mt-6 font-semibold tracking-[-0.025em] leading-[0.98] text-[clamp(2.75rem,8vw,6rem)]"
-            />
-
             <ScrollReveal variant="fade" fromY={24}>
-              <p className="mt-8 max-w-[52ch] text-lg md:text-xl leading-relaxed text-[#2A2A2D]">
-                We read every inbound and answer personally. Tell us what
-                you&rsquo;re working on — even if it&rsquo;s still half-formed.
-              </p>
-            </ScrollReveal>
-
-            <ScrollReveal variant="fade" fromY={16}>
-              <div className="mt-12 flex flex-wrap items-center gap-4">
-                <Button variant="primary" size="lg" href={`mailto:${EMAIL}`}>
-                  {EMAIL}
-                </Button>
-                <Button variant="ghost" size="lg" href="/projects">
-                  View our work
-                </Button>
-              </div>
+              <ContactForm />
             </ScrollReveal>
           </div>
 
-          <aside className="md:col-span-4 md:col-start-9 mt-16 md:mt-4">
+          {/* Sidebar */}
+          <aside className="md:col-span-4 md:col-start-9">
             <ScrollReveal variant="fade" fromY={16}>
               <div className="flex flex-col gap-8">
                 <div>
@@ -98,6 +102,12 @@ export default function ContactPage() {
                   >
                     press@apar.studio
                   </a>
+                </div>
+                <div>
+                  <p className="text-xs uppercase tracking-[0.1em] text-neutral-500 mb-4">
+                    Social
+                  </p>
+                  <SocialLinks links={SOCIALS} size="md" />
                 </div>
               </div>
             </ScrollReveal>

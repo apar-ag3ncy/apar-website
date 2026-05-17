@@ -247,7 +247,7 @@ export default function ScrollRibbon() {
   return (
     <section
       ref={sectionRef}
-      className="relative w-full min-h-screen flex items-center justify-center overflow-hidden py-32"
+      className="relative w-full min-h-screen flex items-center justify-center overflow-hidden"
     >
       <canvas
         ref={canvasRef}

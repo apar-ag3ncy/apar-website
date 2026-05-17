@@ -2,9 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { ALetterAnimation } from './ALetterAnimation';
 
 const NAV_LINKS = [
-  { label: 'Work', href: '/work' },
+  { label: 'Work', href: '/projects' },
   { label: 'About', href: '/about' },
   { label: 'Services', href: '/services' },
   { label: 'Contact', href: '/contact' },
@@ -30,10 +31,8 @@ export default function Navigation() {
     >
       <nav className="max-w-7xl mx-auto px-6 md:px-12 flex items-center justify-between h-20">
         {/* Logo */}
-        <Link href="/" className="relative flex items-center">
-          <div className="w-10 h-10 md:w-12 md:h-12 rounded-lg bg-white flex items-center justify-center overflow-hidden transition-transform duration-300 hover:scale-105">
-            <span className="text-black font-bold text-xl md:text-2xl">A</span>
-          </div>
+        <Link href="/" className="relative flex items-center transition-transform duration-300 hover:scale-105">
+          <ALetterAnimation size={40} className="md:w-12 md:h-12" />
         </Link>
 
         {/* Desktop Nav */}

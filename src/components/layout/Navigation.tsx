@@ -18,7 +18,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -70,7 +70,32 @@ export function Navigation({
 }: NavigationProps) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [pinnedSet, setPinnedSet] = useState<Set<string>>(() => new Set());
+  const [settled, setSettled] = useState(false); // starts offset, settles to top
+  const [navHidden, setNavHidden] = useState(false); // hides on scroll down
+  const lastScrollY = useRef(0);
   const pathname = usePathname();
+
+  // Any section pinned ⇒ get out of the way. We track a Set rather than a
+  // boolean because two pins can transition in the same scroll tick
+  // (section-A's onLeave + section-B's onEnter), and a Set safely handles
+  // the overlap without the nav flickering visible.
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<{ id?: string; pinned: boolean }>).detail;
+      const id = detail?.id ?? "_anonymous";
+      setPinnedSet((prev) => {
+        const next = new Set(prev);
+        if (detail?.pinned) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    };
+    window.addEventListener("apar:section-pin", handler);
+    return () => window.removeEventListener("apar:section-pin", handler);
+  }, []);
+
+  const hiddenByPin = pinnedSet.size > 0;
 
   // Close mobile menu on route change.
   useEffect(() => {
@@ -88,24 +113,51 @@ export function Navigation({
     }
   }, [open]);
 
-  // Scroll listener — toggle solid background after threshold.
+  // Scroll listener:
+  // 1. First scroll → settle nav from offset to top (settled = true)
+  // 2. Scrolling down past 300px → hide nav
+  // 3. Scrolling up → show nav
   useEffect(() => {
     if (alwaysTransparent) return;
-    const onScroll = () => setScrolled(window.scrollY > scrollThreshold);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > scrollThreshold);
+
+      // Settle: once any scroll happens, snap nav to top
+      if (y > 10 && !settled) setSettled(true);
+
+      // Hide/show on scroll direction (only after settled and past hero)
+      if (settled && y > 300) {
+        const delta = y - lastScrollY.current;
+        if (delta > 8) setNavHidden(true);   // scrolling down
+        else if (delta < -8) setNavHidden(false); // scrolling up
+      } else {
+        setNavHidden(false);
+      }
+
+      lastScrollY.current = y;
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [alwaysTransparent, scrollThreshold]);
+  }, [alwaysTransparent, scrollThreshold, settled]);
 
   const baseClasses =
-    "fixed inset-x-0 top-0 z-50 transition-colors duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]";
+    "fixed inset-x-0 z-50 transition-[transform,background-color,border-color,top] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform";
   const filledClasses =
     scrolled || open
       ? "bg-white/95 backdrop-blur-md border-b border-neutral-200"
       : "bg-transparent border-b border-transparent";
+  // Starts 12px below top, settles to top: 0 on first scroll
+  const topOffset = settled ? "top-0" : "top-3";
+  // Hide: either pinned section requested it, or user scrolled down past threshold
+  const hideClass = (hiddenByPin || navHidden) && !open ? "-translate-y-full" : "translate-y-0";
 
   return (
-    <header className={[baseClasses, filledClasses].join(" ")}>
+    <header
+      className={[baseClasses, filledClasses, topOffset, hideClass].join(" ")}
+      aria-hidden={(hiddenByPin || navHidden) && !open ? true : undefined}
+    >
       <Container size="7xl" flush={false}>
         <nav
           className="flex items-center justify-between h-16 md:h-20"

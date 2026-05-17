@@ -1,200 +1,344 @@
-'use client';
+/**
+ * components/sections/ParallaxGrid.tsx
+ *
+ * Trust + credibility band. Sits between the work showcase (ProjectsPreview)
+ * and the process explainer (Process). A dark slab gives the page rhythm
+ * against the surrounding cream sections.
+ *
+ * Composition is all shadcn + Magic UI primitives:
+ *   - AnimatedGridPattern   — subtle background grid
+ *   - WordReveal            — heading entrance
+ *   - AuroraText            — accent word in heading
+ *   - AnimatedShinyText     — eyebrow shimmer
+ *   - Marquee (×2)          — opposing brand + recognition rails
+ *   - MagicCard + BorderBeam + NumberTicker — credibility metric cards
+ *   - BlurFade              — soft staggered enters
+ */
 
-import gsap from 'gsap';
-import { Flip } from 'gsap/Flip';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { MOCK_PROJECTS } from '@/lib/constants';
+"use client";
 
-gsap.registerPlugin(ScrollTrigger, Flip);
+import { ArrowUpRight } from "lucide-react";
 
-interface GridItem {
-  id: string;
-  title: string;
-  image: string;
-  category: string;
-  depth: number;
-  gridArea: string;
-  offsetY: number;
+import { AnimatedGridPattern } from "@/components/magicui/animated-grid-pattern";
+import { AnimatedShinyText } from "@/components/magicui/animated-shiny-text";
+import { BlurFade } from "@/components/magicui/blur-fade";
+import { BorderBeam } from "@/components/magicui/border-beam";
+import { MagicCard } from "@/components/magicui/magic-card";
+import { Marquee } from "@/components/magicui/marquee";
+import { NumberTicker } from "@/components/magicui/number-ticker";
+import { WordReveal } from "@/components/animations/WordReveal";
+import { Container } from "@/components/ui/Container";
+import { cn } from "@/lib/utils";
+
+const PALETTE = {
+  orange: "#FF6B35",
+  orangeMid: "#FF8E5C",
+  orangeLight: "#FFB088",
+  offwhiteBase: "#FAF7F2", // section bg
+  offwhiteHigh: "#FFFCF8", // cards
+  offwhitePeach: "#FFEDDE", // accent tile
+  warmInk: "#1A0F08", // body text
+} as const;
+
+const BRANDS = [
+  "Northwind",
+  "Voltaic",
+  "Lumen Labs",
+  "Stratus",
+  "Field Notes",
+  "Cardinal",
+  "Atlas & Co.",
+  "Halcyon",
+  "Pivotal",
+  "Sundial",
+];
+
+const RECOGNITIONS = [
+  "Awwwards · SOTD",
+  "FWA · Site of the Day",
+  "CSS Design Awards",
+  "Webby · Honoree",
+  "Brand New · Featured",
+  "Mindsparkle Mag",
+  "TheFWA · Cult",
+  "Communication Arts",
+];
+
+interface Metric {
+  value: number;
+  suffix?: string;
+  prefix?: string;
+  label: string;
+  body: string;
+  accent?: boolean;
 }
 
-const GRID_ITEMS: GridItem[] = [
-  { ...MOCK_PROJECTS[0], depth: 0.3, gridArea: '1 / 1 / 2 / 2', offsetY: 0 },
-  { ...MOCK_PROJECTS[1], depth: 0.7, gridArea: '1 / 2 / 3 / 4', offsetY: -40 },
-  { ...MOCK_PROJECTS[2], depth: 0.4, gridArea: '2 / 1 / 4 / 2', offsetY: -20 },
-  { ...MOCK_PROJECTS[3], depth: 0.8, gridArea: '3 / 2 / 4 / 3', offsetY: 20 },
-  { ...MOCK_PROJECTS[4], depth: 0.5, gridArea: '3 / 3 / 5 / 4', offsetY: -30 },
-  { ...MOCK_PROJECTS[5], depth: 0.6, gridArea: '4 / 1 / 5 / 3', offsetY: 10 },
+const METRICS: Metric[] = [
+  {
+    value: 42,
+    suffix: "+",
+    label: "Brands shipped",
+    body:
+      "From seed-stage teams to publicly-listed groups — same standard, same team.",
+    accent: true,
+  },
+  {
+    value: 9,
+    suffix: " yrs",
+    label: "Average tenure",
+    body:
+      "The people who scope your project are the same people who ship it.",
+  },
+  {
+    value: 14,
+    suffix: " days",
+    label: "Sprint cadence",
+    body:
+      "Tight sprints, visible progress, decisions made in the room — not the deck.",
+  },
 ];
 
 export default function ParallaxGrid() {
-  const gridRef = useRef<HTMLDivElement>(null);
-  const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const flipStateRef = useRef<Flip.FlipState | null>(null);
-
-  const handleExpand = useCallback((id: string) => {
-    const grid = gridRef.current;
-    if (!grid) return;
-
-    const cards = cardsRef.current.filter(Boolean) as HTMLDivElement[];
-    flipStateRef.current = Flip.getState(cards);
-    setExpandedId(id);
-  }, []);
-
-  const handleCollapse = useCallback(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-
-    const cards = cardsRef.current.filter(Boolean) as HTMLDivElement[];
-    flipStateRef.current = Flip.getState(cards);
-    setExpandedId(null);
-  }, []);
-
-  useEffect(() => {
-    if (flipStateRef.current) {
-      const cards = cardsRef.current.filter(Boolean) as HTMLDivElement[];
-      Flip.from(flipStateRef.current, {
-        targets: cards,
-        duration: 0.6,
-        ease: 'power2.inOut',
-        absolute: true,
-        onComplete: () => {
-          flipStateRef.current = null;
-        },
-      });
-    }
-  }, [expandedId]);
-
-  useEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-
-    const isMobile = window.matchMedia('(max-width: 768px)').matches;
-    if (isMobile) return;
-
-    const cards = cardsRef.current.filter(Boolean) as HTMLDivElement[];
-    const triggers: ScrollTrigger[] = [];
-
-    cards.forEach((card, i) => {
-      const item = GRID_ITEMS[i];
-      if (!item) return;
-
-      // Entrance animation
-      gsap.set(card, { opacity: 0, y: 60 });
-
-      const entranceTrigger = ScrollTrigger.create({
-        trigger: card,
-        start: 'top 85%',
-        onEnter: () => {
-          gsap.to(card, {
-            opacity: 1,
-            y: 0,
-            duration: 0.8,
-            ease: 'power2.out',
-          });
-        },
-        once: true,
-      });
-      triggers.push(entranceTrigger);
-
-      // Parallax scroll
-      const parallaxTrigger = ScrollTrigger.create({
-        trigger: card,
-        start: 'top bottom',
-        end: 'bottom top',
-        onUpdate: (self) => {
-          if (expandedId) return;
-          const yOffset = (self.progress - 0.5) * 100 * item.depth;
-          gsap.set(card, {
-            y: yOffset,
-            force3D: true,
-          });
-        },
-      });
-      triggers.push(parallaxTrigger);
-    });
-
-    return () => {
-      triggers.forEach((t) => t.kill());
-    };
-  }, [expandedId]);
-
-  // ESC key to close expanded card
-  useEffect(() => {
-    if (!expandedId) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleCollapse();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [expandedId, handleCollapse]);
-
   return (
-    <section className="relative w-full py-32 px-6 md:px-12 lg:px-24 overflow-hidden">
-      <div className="max-w-7xl mx-auto mb-16">
-        <h2 className="text-4xl md:text-6xl font-bold text-white tracking-tight">
-          Our Work
-        </h2>
-        <p className="mt-4 text-lg text-white/50 max-w-xl">
-          A curated selection of projects that define our craft.
-        </p>
-      </div>
+    <section
+      id="trusted"
+      className="relative overflow-hidden py-20 md:py-28"
+      style={{ background: PALETTE.offwhiteBase, color: PALETTE.warmInk }}
+      aria-labelledby="trusted-heading"
+    >
+      {/* Background grid */}
+      <AnimatedGridPattern
+        numSquares={32}
+        maxOpacity={0.07}
+        duration={3.4}
+        repeatDelay={1.1}
+        className={cn(
+          "inset-x-0 inset-y-0 h-full",
+          "fill-[#FF6B35]/40 stroke-[#FF6B35]/30",
+          "[mask-image:radial-gradient(70%_55%_at_50%_50%,white,transparent)]",
+        )}
+      />
 
+      {/* Soft radial glow */}
       <div
-        ref={gridRef}
-        className="relative max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6"
-        style={{ transform: 'translate3d(0,0,0)' }}
-      >
-        {GRID_ITEMS.map((item, i) => (
-          <div
-            key={item.id}
-            ref={(el) => { cardsRef.current[i] = el; }}
-            data-flip-id={item.id}
-            className={`
-              relative overflow-hidden rounded-xl cursor-pointer group
-              ${expandedId === item.id
-                ? 'fixed inset-4 z-50 md:inset-12'
-                : ''
-              }
-            `}
-            style={{
-              gridArea: expandedId ? undefined : item.gridArea,
-              marginTop: expandedId ? undefined : item.offsetY,
-              transform: 'translate3d(0,0,0)',
-            }}
-            onClick={() => expandedId === item.id ? handleCollapse() : handleExpand(item.id)}
-          >
-            <div className="relative w-full h-full min-h-[300px] md:min-h-[400px]">
-              <img
-                src={item.image}
-                alt={item.title}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-              />
+        aria-hidden
+        className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-[420px] w-[680px] rounded-full blur-[160px]"
+        style={{ background: `${PALETTE.orange}1A` }}
+      />
 
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-              <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
-                <span className="inline-block px-3 py-1 text-xs font-medium tracking-wider uppercase text-white/80 bg-white/10 backdrop-blur-sm rounded-full mb-3">
-                  {item.category}
-                </span>
-                <h3 className="text-xl md:text-2xl font-bold text-white leading-tight">
-                  {item.title}
-                </h3>
-              </div>
-            </div>
+      <Container size="7xl" className="relative">
+        {/* Header */}
+        <div className="md:grid md:grid-cols-12 md:gap-8 mb-14 md:mb-20 items-end">
+          <div className="md:col-span-5">
+            <BlurFade>
+              <AnimatedShinyText
+                shimmerWidth={140}
+                className="text-xs uppercase tracking-[0.22em]"
+              >
+                Clients &amp; partners
+              </AnimatedShinyText>
+            </BlurFade>
+            <span
+              aria-hidden
+              className="mt-3 block h-px w-16"
+              style={{
+                background: `linear-gradient(to right, ${PALETTE.orange}, transparent)`,
+              }}
+            />
           </div>
-        ))}
+          <div className="md:col-span-7 mt-4 md:mt-0">
+            <WordReveal
+              text={"Trusted by teams\nthat ship."}
+              as="h2"
+              id="trusted-heading"
+              delay={0.05}
+              stagger={0.05}
+              accentWords={["ship"]}
+              className="font-semibold tracking-[-0.01em] leading-[1.05] text-[clamp(2.25rem,5vw,3.5rem)]"
+              style={{ color: PALETTE.warmInk }}
+            />
+            <BlurFade delay={0.25}>
+              <p
+                className="mt-5 max-w-md text-base md:text-lg leading-relaxed"
+                style={{ color: `${PALETTE.warmInk}A0` }}
+              >
+                We partner with brands that take craft seriously — and the
+                people inside them who don&apos;t have time for agency theatre.
+              </p>
+            </BlurFade>
+          </div>
+        </div>
+      </Container>
+
+      {/* Brand marquee — top */}
+      <div className="relative">
+        <Marquee
+          pauseOnHover
+          repeat={3}
+          className="[--duration:42s] [--gap:1.5rem] py-2"
+        >
+          {BRANDS.map((name) => (
+            <BrandChip key={`top-${name}`} label={name} />
+          ))}
+        </Marquee>
+        <EdgeFade side="left" />
+        <EdgeFade side="right" />
       </div>
 
-      {/* Overlay backdrop when expanded */}
-      {expandedId && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
-          onClick={handleCollapse}
+      {/* Recognition marquee — bottom, reverse */}
+      <div className="relative mt-3">
+        <Marquee
+          reverse
+          pauseOnHover
+          repeat={3}
+          className="[--duration:48s] [--gap:1.5rem] py-2"
+        >
+          {RECOGNITIONS.map((name) => (
+            <BrandChip key={`bot-${name}`} label={name} variant="accent" />
+          ))}
+        </Marquee>
+        <EdgeFade side="left" />
+        <EdgeFade side="right" />
+      </div>
+
+      {/* Credibility metrics */}
+      <Container size="7xl" className="relative mt-16 md:mt-24">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
+          {METRICS.map((m, i) => (
+            <BlurFade key={m.label} delay={0.08 * i} yOffset={28}>
+              <MetricCard metric={m} index={i} />
+            </BlurFade>
+          ))}
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+ * Subcomponents
+ * -------------------------------------------------------------------------*/
+
+function BrandChip({
+  label,
+  variant = "ghost",
+}: {
+  label: string;
+  variant?: "ghost" | "accent";
+}) {
+  const isAccent = variant === "accent";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-2 rounded-full border px-5 py-2.5",
+        "text-sm md:text-base font-medium tracking-tight whitespace-nowrap",
+        "transition-colors duration-300",
+      )}
+      style={{
+        borderColor: isAccent ? `${PALETTE.orange}55` : `${PALETTE.warmInk}1A`,
+        background: isAccent ? `${PALETTE.orange}14` : PALETTE.offwhiteHigh,
+        color: isAccent ? PALETTE.warmInk : `${PALETTE.warmInk}AA`,
+      }}
+    >
+      {isAccent && (
+        <span
+          aria-hidden
+          className="inline-block h-1.5 w-1.5 rounded-full"
+          style={{ background: PALETTE.orange }}
         />
       )}
-    </section>
+      {label}
+    </span>
+  );
+}
+
+function MetricCard({ metric, index }: { metric: Metric; index: number }) {
+  return (
+    <MagicCard
+      className="rounded-2xl"
+      gradientSize={260}
+      gradientColor={PALETTE.orange}
+      gradientOpacity={metric.accent ? 0.2 : 0.14}
+      gradientFrom={PALETTE.orange}
+      gradientTo={PALETTE.orangeLight}
+    >
+      <article
+        className="group relative flex h-full flex-col gap-5 rounded-2xl p-7 md:p-8 overflow-hidden border"
+        style={{
+          background: metric.accent ? PALETTE.offwhitePeach : PALETTE.offwhiteHigh,
+          borderColor: metric.accent ? `${PALETTE.orange}33` : `${PALETTE.warmInk}10`,
+          minHeight: 220,
+        }}
+      >
+        {metric.accent && (
+          <BorderBeam
+            size={220}
+            duration={13}
+            colorFrom={PALETTE.orange}
+            colorTo={PALETTE.orangeLight}
+          />
+        )}
+
+        <header className="flex items-start justify-between">
+          <span
+            className="font-mono text-[11px] tracking-[0.22em] uppercase"
+            style={{ color: metric.accent ? PALETTE.orange : `${PALETTE.warmInk}66` }}
+          >
+            {(index + 1).toString().padStart(2, "0")}
+          </span>
+          <span
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border transition-transform duration-500 group-hover:rotate-45"
+            style={{
+              borderColor: `${PALETTE.warmInk}14`,
+              background: PALETTE.offwhiteHigh,
+              color: `${PALETTE.warmInk}66`,
+            }}
+          >
+            <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+          </span>
+        </header>
+
+        <div className="mt-auto">
+          <div
+            className="font-semibold tracking-tight leading-none text-[clamp(2.5rem,4vw,3.5rem)] tabular-nums"
+            style={{ color: PALETTE.warmInk }}
+          >
+            {metric.prefix}
+            <NumberTicker
+              value={metric.value}
+              className="!text-[inherit] !tracking-[inherit]"
+            />
+            {metric.suffix}
+          </div>
+          <p
+            className="mt-3 text-sm font-medium uppercase tracking-[0.16em]"
+            style={{ color: metric.accent ? PALETTE.orange : `${PALETTE.warmInk}80` }}
+          >
+            {metric.label}
+          </p>
+          <p
+            className="mt-3 max-w-xs text-sm leading-relaxed"
+            style={{ color: `${PALETTE.warmInk}99` }}
+          >
+            {metric.body}
+          </p>
+        </div>
+      </article>
+    </MagicCard>
+  );
+}
+
+function EdgeFade({ side }: { side: "left" | "right" }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute inset-y-0 w-24 md:w-40",
+        side === "left" ? "left-0" : "right-0",
+      )}
+      style={{
+        background: `linear-gradient(to ${side === "left" ? "right" : "left"}, ${PALETTE.offwhiteBase}, transparent)`,
+      }}
+    />
   );
 }

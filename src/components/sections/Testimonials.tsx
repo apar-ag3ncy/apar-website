@@ -181,7 +181,8 @@ export function Testimonials({
   return (
     <section
       id="testimonials"
-      className="relative bg-white text-[#0A0A0B] py-24 md:py-32 overflow-hidden"
+      className="relative py-16 md:py-24 lg:py-28 overflow-hidden"
+      style={{ background: "#FAF7F2", color: "#1A0F08" }}
       aria-labelledby="testimonials-heading"
     >
       <Container size="7xl">

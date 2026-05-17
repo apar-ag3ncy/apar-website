@@ -1,8 +1,8 @@
 /**
  * app/page.tsx — Home (`/`)
  *
- * Server Component. Reads content via `lib/content` and composes the home
- * page from sections. Pages own composition; sections own layout + motion.
+ * Server Component. Composes the home page from premium sections built in
+ * Steps 1-2 alongside original editorial sections.
  */
 
 import type { Metadata } from "next";
@@ -11,15 +11,17 @@ import { CTA } from "@/components/sections/CTA";
 import { Hero } from "@/components/sections/Hero";
 import { Process } from "@/components/sections/Process";
 import { ProjectsPreview } from "@/components/sections/ProjectsPreview";
+import { ScrollFlowingLines } from "@/components/sections/ScrollFlowingLines";
 import { Services } from "@/components/sections/Services";
 import { Stats } from "@/components/sections/Stats";
 import { Testimonials } from "@/components/sections/Testimonials";
+import Hero3D from "@/components/sections/Hero3D";
+import ParallaxGrid from "@/components/sections/ParallaxGrid";
 
 import { getFeaturedProjects, getServices } from "@/lib/content";
 import { buildPageMetadata, SITE } from "@/lib/seo";
 
 export const metadata: Metadata = buildPageMetadata({
-  // Home keeps the base title — no per-page suffix.
   description: SITE.description,
   path: "/",
 });
@@ -30,13 +32,7 @@ export default function HomePage() {
 
   return (
     <>
-      <Hero
-        eyebrow="An Apar studio"
-        headline={"Bold Ideas,\nBrought to Life."}
-        accentWords={["Ideas"]}
-        body={SITE.description}
-        cta={{ label: "View our work", href: "/projects" }}
-      />
+      <Hero3D />
 
       <Services
         services={services}
@@ -47,14 +43,18 @@ export default function HomePage() {
 
       <Stats />
 
+      <ScrollFlowingLines />
+
       <ProjectsPreview
         id="work"
         projects={featured}
         eyebrow="Recent work"
         heading={"Selected\nprojects."}
-        columns={3}
+        columns={2}
         allHref="/projects"
       />
+
+      <ParallaxGrid />
 
       <Process />
 

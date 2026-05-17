@@ -33,6 +33,10 @@
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 import { CustomCursor } from "@/components/cursor/CustomCursor";
 import { Navigation } from "@/components/layout/Navigation";
@@ -75,17 +79,19 @@ export function Layout({
     const lenis = new Lenis({
       duration: 1.2,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      autoRaf: false,
     });
 
-    let rafId = 0;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
+    // Bridge: Lenis notifies GSAP ScrollTrigger on each scroll tick
+    lenis.on("scroll", ScrollTrigger.update);
+
+    // Drive Lenis from GSAP's ticker for frame-perfect sync
+    const tickFn = (time: number) => { lenis.raf(time * 1000); };
+    gsap.ticker.add(tickFn);
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
-      cancelAnimationFrame(rafId);
+      gsap.ticker.remove(tickFn);
       lenis.destroy();
     };
   }, [disableSmoothScroll]);
